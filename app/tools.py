@@ -84,6 +84,34 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int, count: int = 3) -> str:
+    """指定した回と問題数に対する確認クイズを作成します。
+
+    lecture は利用可能な講義回、count は1以上5以下の整数です。
+    範囲外の値が指定された場合は、利用可能な値を示したメッセージを返します。
+    """
+    available = sorted(
+        int(path.stem)
+        for path in (DATA_DIR / "lectures").glob("*.md")
+        if path.stem.isdigit()
+    )
+
+    if lecture not in available:
+        return (
+            f"第{lecture}回のクイズは作れません。"
+            f"利用可能なのは第{', '.join(map(str, available))}回です。"
+        )
+    if not 1 <= count <= 5:
+        return "問題数は1以上5以下で指定してください。"
+
+    summary = get_lecture_summary(lecture)
+    return (
+        f"第{lecture}回の内容をもとに、理解度確認クイズを{count}問作ってください。\n"
+        f"各問題には解答と簡単な解説を付けてください。\n\n"
+        f"講義要点:\n{summary}"
+    )
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
@@ -129,6 +157,7 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
 def make_quiz(lecture: int) -> str:
     """指定した回の用語から1つを選び、確認問題と答えをJSONで返す。
 
